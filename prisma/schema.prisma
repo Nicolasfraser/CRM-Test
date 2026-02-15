@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String     @id @default(cuid())
+  name       String
+  email      String     @unique
+  avatar     String?
+  activities Activity[]
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+}
+
+model Organization {
+  id        String    @id @default(cuid())
+  name      String
+  address   String?
+  phone     String?
+  website   String?
+  contacts  Contact[]
+  deals     Deal[]
+  activities Activity[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Contact {
+  id             String        @id @default(cuid())
+  name           String
+  email          String?
+  phone          String?
+  jobTitle       String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  organizationId String?
+  deals          DealContact[]
+  activities     Activity[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model Deal {
+  id             String        @id @default(cuid())
+  title          String
+  value          Float?
+  currency       String        @default("USD")
+  stage          String        @default("Lead")
+  status         String        @default("open") // open, won, lost
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  organizationId String?
+  contacts       DealContact[]
+  activities     Activity[]
+  expectedCloseDate DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model DealContact {
+  id        String  @id @default(cuid())
+  deal      Deal    @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  dealId    String
+  contact   Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  contactId String
+
+  @@unique([dealId, contactId])
+}
+
+model Activity {
+  id             String        @id @default(cuid())
+  type           String        @default("task") // call, meeting, email, task, deadline, lunch
+  subject        String
+  note           String?
+  dueDate        DateTime
+  dueTime        String?       // HH:mm format, null = all-day
+  duration       Int?          // minutes
+  done           Boolean       @default(false)
+  doneAt         DateTime?
+  busy           Boolean       @default(false)
+  deal           Deal?         @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  dealId         String?
+  contact        Contact?      @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  contactId      String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  organizationId String?
+  assignedTo     User?         @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+  assignedToId   String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
